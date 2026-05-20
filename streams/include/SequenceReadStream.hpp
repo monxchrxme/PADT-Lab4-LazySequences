@@ -13,8 +13,15 @@ private:
 public:
     explicit SequenceReadStream(const Sequence<T>* seq) : sequence(seq) {}
 
-    void open() override { is_open_flag = true; position = 0; }
-    void close() override { is_open_flag = false; }
+    void open() override { 
+        is_open_flag = true; 
+        position = 0; 
+    
+    }
+    
+    void close() override { 
+        is_open_flag = false; 
+    }
 
     bool is_end_of_stream() const override {
         if (!is_open_flag) return true;

@@ -37,8 +37,12 @@ public:
     Cardinal get_cardinality() const override {
         // Если хотя бы один бесконечен, сумма тоже станет бесконечностью
         auto get_card = [](const Sequence<T>* seq) {
-            try { return Cardinal(seq->get_length()); } 
-            catch (const std::logic_error&) { return Cardinal::Infinity(); }
+            try { 
+                return Cardinal(seq->get_length()); 
+            } 
+            catch (const std::logic_error&) { 
+                return Cardinal::Infinity(); 
+            }
         };
         return get_card(first_seq) + get_card(second_seq);
     }

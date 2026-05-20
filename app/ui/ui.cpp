@@ -58,7 +58,7 @@ void AppUI::ProcessManualEvent(Event e) {
     current_state = next;
     
     // Ограничиваем лог (удаляем старые записи, чтобы не рос бесконечно)
-    if (transition_log.get_length() > 15) {
+    if (transition_log.get_length() > 30) {
         transition_log.remove_at(0); 
     }
 }

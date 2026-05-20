@@ -24,7 +24,6 @@ public:
                        Cardinal card = Cardinal::Infinity())
         : rule(r), cardinality(card) 
     {
-        
         for (int i = 0; i < initial_elements->get_length(); ++i) {
             window.append(initial_elements->get(i));
         }

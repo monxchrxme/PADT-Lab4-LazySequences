@@ -45,7 +45,7 @@ private:
     Generator<T>* generator;
     LazyContext* context;
     
-    // Кэш вычисленных значений, mutable позволяет изменять его в const-методах.
+    // Кэш вычисленных значений, mutable позволяет изменять его в const-методах
     mutable MutableArraySequence<T> cache;
 
     // Флаг, указывающий, что генератор исчерпан (для конечных ленивых списков)
