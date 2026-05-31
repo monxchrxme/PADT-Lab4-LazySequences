@@ -27,7 +27,7 @@ public:
         is_open_flag = true;
         position = 0;
         fetch_next();
-    }
+    } 
 
     void close() override {
         is_open_flag = false;
