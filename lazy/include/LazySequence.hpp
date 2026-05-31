@@ -40,7 +40,7 @@ public:
 };
 
 template <typename T>
-class LazySequence : public Sequence<T>, public IAllocatedObject {
+class LazySequence : public ILazySequence<T> {
 private:
     Generator<T>* generator;
     LazyContext* context;
