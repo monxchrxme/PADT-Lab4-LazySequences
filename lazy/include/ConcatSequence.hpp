@@ -52,8 +52,18 @@ public:
         return context->Allocate<ConcatSequence<T>>(this, right_lazy, context);
     }
 
+    Sequence<T>* slice(int index, int count, const Sequence<T>* = nullptr) const override {
+        Ordinal start(index);
+        Ordinal len = (count == -1) ? (get_cardinality() - start) : Ordinal(count);
+        return context->Allocate<SliceSequence<T>>(this, start, len, context);
+    }
+
+    // И чтобы get_subsequence тоже заработал:
+    Sequence<T>* get_subsequence(int start_index, int end_index) const override {
+        return slice(start_index, end_index - start_index + 1);
+    }
+
     Sequence<T>* get_subsequence(int, int) const override { throw std::logic_error("Not impl"); }
-    Sequence<T>* slice(int, int, const Sequence<T>*) const override { throw std::logic_error("Not impl"); }
     Sequence<T>* append(const T&) override { throw std::logic_error("Not impl"); }
     Sequence<T>* prepend(const T&) override { throw std::logic_error("Not impl"); }
     Sequence<T>* insert_at(const T&, int) override { throw std::logic_error("Not impl"); }
