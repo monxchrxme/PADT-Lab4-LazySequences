@@ -3,8 +3,8 @@
 #include "FsmRuleEngine.hpp"
 #include "FsmGenerator.hpp"
 #include "FunctionGenerator.hpp"
-#include "GeneratorReadStream.hpp"
-#include "SequenceReadStream.hpp"
+#include "GeneratorInputStream.hpp"
+#include "SequenceInputStream.hpp"
 
 // Перечисления для состояний и событий
 enum class State { START, SEEN_A, SUCCESS, FAIL };
@@ -34,7 +34,7 @@ TEST(FsmTest, StateMachineLogicAndStressTest) {
 
     // 2. Создаем "гигантский" источник данных (test_data_length событий)
     auto* huge_gen = ctx.Allocate<FunctionGenerator<Event>>(MassiveDataRule, Ordinal(test_data_length));
-    GeneratorReadStream<Event> input_stream(huge_gen);
+    GeneratorInputStream<Event> input_stream(huge_gen);
     input_stream.open();
 
     // 3. Создаем Автомат Состояний
@@ -94,8 +94,8 @@ TEST(FsmTest, GeneratorStepByStep) {
     events.append(Event::CHAR_OTHER); // Это вызовет переход в FAIL
     events.append(Event::CHAR_B);
 
-    // Используем НАШ поток поверх коллекции (SequenceReadStream)
-    SequenceReadStream<Event> input_stream(&events);
+    // Используем НАШ поток поверх коллекции (SequenceInputStream)
+    SequenceInputStream<Event> input_stream(&events);
     input_stream.open();
 
     // Создаем автомат

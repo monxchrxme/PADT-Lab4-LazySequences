@@ -1,10 +1,10 @@
 #pragma once
-#include <cstddef> // для size_t
+#include <cstddef> 
 
 template <typename T>
-class IReadOnlyStream {
+class IInputStream {
 public:
-    virtual ~IReadOnlyStream() = default;
+    virtual ~IInputStream () = default;
 
     virtual void open() = 0;
     virtual void close() = 0;
@@ -20,9 +20,9 @@ public:
 };
 
 template <typename T>
-class IWriteOnlyStream {
+class IOutputStream {
 public:
-    virtual ~IWriteOnlyStream() = default;
+    virtual ~IOutputStream() = default;
 
     virtual void open() = 0;
     virtual void close() = 0;

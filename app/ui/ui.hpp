@@ -1,4 +1,5 @@
 #pragma once
+
 #include <SFML/Graphics.hpp>
 #include <string>
 #include "FsmRuleEngine.hpp"
@@ -26,11 +27,21 @@ private:
 
     float ui_scale = 1.0f;
 
+    // Данные для файловых операций
+    int file_size_preset_idx = 0; // Индекс выбранного размера
+    std::string file_gen_result = "Not generated yet";
+    std::string file_analyze_result = "Not analyzed yet";
+    float file_gen_time_ms = 0.0f;
+    float file_analyze_time_ms = 0.0f;
+
     // Вспомогательные методы
     std::string StateToString(State s);
     void ProcessManualEvent(Event e);
     void RunStressTest();
     void ResetFSM();
+
+    void GenerateTestFile();
+    void AnalyzeFile();
 
 public:
     AppUI();

@@ -1,4 +1,5 @@
 #pragma once
+
 #include "Generator.hpp"
 #include "StreamInterfaces.hpp"
 #include "FsmRuleEngine.hpp"
@@ -6,13 +7,13 @@
 template <typename TState, typename TEvent>
 class FsmGenerator : public Generator<TState> {
 private:
-    IReadOnlyStream<TEvent>* input_stream;
+    IInputStream<TEvent>* input_stream;
     const FsmRuleEngine<TState, TEvent>* rule_engine;
     TState current_state;
 
 public:
     // Автомат принимает поток событий, набор правил и начальное состояние
-    FsmGenerator(IReadOnlyStream<TEvent>* stream, 
+    FsmGenerator(IInputStream<TEvent>* stream,
                  const FsmRuleEngine<TState, TEvent>* rules, 
                  const TState& initial_state)
         : input_stream(stream), rule_engine(rules), current_state(initial_state) {}

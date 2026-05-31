@@ -49,3 +49,5 @@ cmake-build-release/
 imgui.ini
 
 Testing/
+
+stress_test_data.txt

@@ -5,8 +5,98 @@
 
 #include "LazyContext.hpp"
 #include "FunctionGenerator.hpp"
-#include "GeneratorReadStream.hpp"
+#include "GeneratorInputStream.hpp"
 #include "FsmGenerator.hpp"
+#include "FileInputStream.hpp"
+#include "FileOutputStream.hpp"
+
+// Адаптер: Читает char из файла и конвертирует их в Event для Автомата
+class CharToEventStream : public IInputStream<Event> {
+private:
+    IInputStream<char>* source;
+public:
+    explicit CharToEventStream(IInputStream<char>* src) : source(src) {}
+
+    void open() override { source->open(); }
+    void close() override { source->close(); }
+    bool is_end_of_stream() const override { return source->is_end_of_stream(); }
+    size_t get_position() const override { return source->get_position(); }
+    bool is_can_seek() const override { return source->is_can_seek(); }
+    size_t seek(size_t index) override { return source->seek(index); }
+    bool is_can_go_back() const override { return source->is_can_go_back(); }
+
+    Event read() override {
+        char c = source->read();
+        if (c == 'A') return Event::CHAR_A;
+        if (c == 'B') return Event::CHAR_B;
+        return Event::CHAR_OTHER; // Весь мусор становится CHAR_OTHER
+    }
+};
+
+void AppUI::GenerateTestFile() {
+    // Пресеты: 1 MB, 10 MB, 100 MB, 1 GB
+    size_t sizes[] = { 1024*1024, 10*1024*1024, 100*1024*1024, 1024*1024*1024 };
+    size_t target_size = sizes[file_size_preset_idx];
+
+    auto start_time = std::chrono::high_resolution_clock::now();
+
+    FileOutputStream out_stream("stress_test_data.txt");
+    out_stream.open();
+
+    // Записываем мусор, а в самом конце 'A' и 'B'
+    for (size_t i = 0; i < target_size - 2; ++i) {
+        out_stream.write('X');
+        // Анти-зависание окна 
+        if (i % 1000000 == 0) {
+            sf::Event event;
+            while (window.pollEvent(event)) {
+                if (event.type == sf::Event::Closed) { window.close(); return; }
+            }
+        }
+    }
+    out_stream.write('A');
+    out_stream.write('B');
+    out_stream.close();
+
+    auto end_time = std::chrono::high_resolution_clock::now();
+    file_gen_time_ms = std::chrono::duration<float, std::milli>(end_time - start_time).count();
+    file_gen_result = "File generated successfully!";
+}
+
+void AppUI::AnalyzeFile() {
+    auto start_time = std::chrono::high_resolution_clock::now();
+    LazyContext ctx;
+    // Открываем файл (читает по 1 байту, ОЗУ не расходуется)
+    FileInputStream file_in("stress_test_data.txt");
+    // Оборачиваем в Адаптер
+    CharToEventStream event_in(&file_in);
+    event_in.open();
+    auto* fsm_gen = ctx.Allocate<FsmGenerator<State, Event>>(&event_in, &rules, State::START);
+
+    State final_state = State::START;
+    int processed = 0;
+    // Читаем, пока файл не закончится
+    while (!event_in.is_end_of_stream()) {
+        Option<State> next = fsm_gen->TryGetNext();
+        if (!next.is_some()) break;
+        final_state = next.unwrap();
+        processed++;
+
+        // Анти-зависание окна
+        if (processed % 1000000 == 0) {
+            sf::Event event;
+            while (window.pollEvent(event)) {
+                if (event.type == sf::Event::Closed) { window.close(); return; }
+            }
+        }
+    }
+    event_in.close();
+
+    auto end_time = std::chrono::high_resolution_clock::now();
+    file_analyze_time_ms = std::chrono::duration<float, std::milli>(end_time - start_time).count();
+    
+    file_analyze_result = "Analyzed " + std::to_string(processed) + " bytes. Final State: " + StateToString(final_state);
+}
 
 // Настраиваем правила автомата при запуске UI
 AppUI::AppUI() : window(sf::VideoMode(1920, 1080), "Lab 4: Lazy FSM"), 
@@ -76,7 +166,7 @@ void AppUI::RunStressTest() {
     LazyContext ctx;
 
     auto* gen = ctx.Allocate<FunctionGenerator<Event>>(UIMassiveDataRule, Ordinal(g_target_length));
-    GeneratorReadStream<Event> input_stream(gen);
+    GeneratorInputStream<Event> input_stream(gen);
     input_stream.open();
 
     auto* fsm_gen = ctx.Allocate<FsmGenerator<State, Event>>(&input_stream, &rules, State::START);
@@ -204,6 +294,34 @@ void AppUI::Run() {
                 ImGui::Separator();
                 ImGui::Text("Result: %s", test_result.c_str());
                 ImGui::TextColored(ImVec4(0, 1, 0, 1), "Time taken: %.2f ms", last_test_time_ms);
+
+                ImGui::EndTabItem();
+            }
+
+            // ВКЛАДКА 3: РАБОТА С ФАЙЛАМИ (I/O) 
+            if (ImGui::BeginTabItem("File Processing (I/O)")) {
+                ImGui::Text("Test reading and writing gigabytes to disk with O(1) RAM.");
+                ImGui::Separator();
+
+                // Выпадающий список (Combo) для выбора размера
+                const char* items[] = { "1 MB (Fast)", "10 MB", "100 MB", "1 GB" };
+                ImGui::Combo("Target File Size", &file_size_preset_idx, items, 4);
+
+                ImGui::Separator();
+
+                if (ImGui::Button("Generate Test File", ImVec2(250 * ui_scale, 0))) {
+                    GenerateTestFile();
+                }
+                ImGui::Text("Status: %s", file_gen_result.c_str());
+                ImGui::TextColored(ImVec4(0, 1, 0, 1), "Generation Time: %.2f ms", file_gen_time_ms);
+
+                ImGui::Separator();
+
+                if (ImGui::Button("Analyze File", ImVec2(250 * ui_scale, 0))) {
+                    AnalyzeFile();
+                }
+                ImGui::Text("Result: %s", file_analyze_result.c_str());
+                ImGui::TextColored(ImVec4(0, 1, 0, 1), "Analysis Time: %.2f ms", file_analyze_time_ms);
 
                 ImGui::EndTabItem();
             }

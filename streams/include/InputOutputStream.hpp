@@ -4,35 +4,35 @@
 
 // Смешанный поток берет ЛЮБОЙ поток для чтения и ЛЮБОЙ поток для записи и объединяет их
 template <typename TRead, typename TWrite = TRead>
-class ReadWriteStream {
+class InputOutputStream {
 private:
-    IReadOnlyStream<TRead>* reader;   // Абстрактный читатель
-    IWriteOnlyStream<TWrite>* writer; // Абстрактный писатель
+    IInputStream<TRead>* input;   // Абстрактный читатель
+    IOutputStream<TWrite>* output; // Абстрактный писатель
 
 public:
     // Конструктор принимает источники (абстрактные интерфейсы) для чтения и записи
-    ReadWriteStream(IReadOnlyStream<TRead>* r, IWriteOnlyStream<TWrite>* w)
-        : reader(r), writer(w) {}
+    InputOutputStream(IInputStream<TRead>* in, IOutputStream<TWrite>* out)
+        : input(in), output(out) {}
 
     void open() {
-        reader->open();
-        writer->open();
+        input->open();
+        output->open();
     }
 
     void close() {
-        reader->close();
-        writer->close();
+        input->close();
+        output->close();
     }
 
     TRead read() {
-        return reader->read();
+        return input->read();
     }
 
-    bool is_end_of_read_stream() const {
-        return reader->is_end_of_stream();
+    bool is_end_of_input_stream() const {
+        return input->is_end_of_stream();
     }
 
     size_t write(const TWrite& item) {
-        return writer->write(item);
+        return output->write(item);
     }
 };
