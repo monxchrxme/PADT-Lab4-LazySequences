@@ -31,7 +31,17 @@ public:
     }
 
     const T& get_first() const override { return get_by_ordinal(Ordinal(0)); }
-    const T& get_last() const override { throw std::logic_error("Use materialization for last"); }
+    const T& get_last() const override { 
+        Ordinal card = get_cardinality();
+        if (card.is_infinite()) {
+            throw std::logic_error("Cannot get the last element of an infinite sequence");
+        }
+        if (card.get_value() == 0) {
+            throw std::out_of_range("Sequence is empty");
+        }
+        // Возвращаем элемент с последним индексом
+        return get_by_ordinal(Ordinal(card.get_value() - 1));
+    }
     
     // Склейка цепочек: если к склеенному списку клеят еще один, строим дерево дальше
     Sequence<T>* concat(Sequence<T>* list) const override {

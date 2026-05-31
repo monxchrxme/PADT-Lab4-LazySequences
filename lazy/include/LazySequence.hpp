@@ -1,37 +1,41 @@
 #pragma once
 
-#include "sequence.hpp"               
-#include "mutable_array_sequence.hpp" 
+#include "ILazySequence.hpp"
+#include "mutable_array_sequence.hpp"
 #include "LazyContext.hpp"
 #include "Generator.hpp"
-#include "FilterGenerator.hpp"
-#include "ConcatGenerator.hpp"
-#include "SliceGenerator.hpp"
+#include "SequenceWrapper.hpp"
+#include "ConcatSequence.hpp"
+#include "SliceSequence.hpp"
 #include "SingleItemGenerator.hpp"
+#include "FilterGenerator.hpp"
 #include "LazySequenceBuilder.hpp"
 #include <stdexcept>
 
 template <typename T>
 class LazyEnumerator : public IEnumerator<T>, public IAllocatedObject {
 private:
-    const Sequence<T>* seq;
+    const ILazySequence<T>* seq;
     int current_index = -1;
 
 public:
-    LazyEnumerator(const Sequence<T>* s) : seq(s) {}
+    explicit LazyEnumerator(const ILazySequence<T>* s) : seq(s) {}
 
     bool move_next() override {
         current_index++;
         try {
-            seq->get(current_index);
+            // Итератор шагает только по конечным элементам (Ordinal(current_index))
+            seq->get_by_ordinal(Ordinal(current_index));
             return true;
         } catch (const std::out_of_range&) {
-            return false;
+            return false; // Достигли конца
+        } catch (const std::logic_error&) {
+            return false; // Защита
         }
     }
 
     const T& get_current() const override {
-        return seq->get(current_index);
+        return seq->get_by_ordinal(Ordinal(current_index));
     }
 
     void reset() override {
@@ -39,15 +43,14 @@ public:
     }
 };
 
+
 template <typename T>
 class LazySequence : public ILazySequence<T> {
 private:
     Generator<T>* generator;
     LazyContext* context;
-    
     // Кэш вычисленных значений, mutable позволяет изменять его в const-методах
     mutable MutableArraySequence<T> cache;
-
     // Флаг, указывающий, что генератор исчерпан (для конечных ленивых списков)
     mutable bool is_exhausted = false;
 
@@ -83,21 +86,20 @@ public:
 
     // Базовые операции Sequence
 
-    const T& get(int index) const override {
-        if (index < 0) {
-            throw std::out_of_range("Index cannot be negative");
+    const T& get_by_ordinal(const Ordinal& index) const override {
+        if (index >= get_cardinality()) {
+            throw std::out_of_range("Index out of range");
         }
-        
-        materialize_up_to(index);
-        
-        if (index >= cache.get_length()) {
-            throw std::out_of_range("Index out of range (sequence ended)");
+        if (index.is_infinite()) {
+            throw std::logic_error("Basic LazySequence caches only finite elements. Use ConcatSequence for transfinite operations.");
         }
-        return cache.get(index);
+        int i = index.get_value();
+        materialize_up_to(i);
+        return cache.get(i);
     }
 
-    const T& get_first() const override {
-        return get(0);
+    const T& get_first() const override { 
+        return get_by_ordinal(Ordinal(0)); 
     }
 
     const T& get_last() const override {
@@ -112,22 +114,30 @@ public:
         return generator->get_cardinality();
     }
 
-    int get_length() const override {
-        Ordinal card = get_cardinality();
-        if (card.is_infinite()) {
-            throw std::logic_error("Cannot get integer length of an infinite sequence. Use get_cardinality().");
-        }
-        
-        materialize_all();
-        return cache.get_length();
-    }
-
     // Сколько элементов уже вычислено
     int get_materialized_count() const {
         return cache.get_length();
     }
 
-    // Операции изменения (возвращают новые ленивые списки)
+    // Композитные операции (Возвращают Узлы Дерева)
+
+    Sequence<T>* concat(Sequence<T>* list) const override {
+        const auto* right_lazy = dynamic_cast<const ILazySequence<T>*>(list);
+        if (!right_lazy) {
+            right_lazy = context->Allocate<SequenceWrapper<T>>(list);
+        }
+        return context->Allocate<ConcatSequence<T>>(this, right_lazy, context);
+    }
+
+    Sequence<T>* slice(int index, int count, const Sequence<T>* = nullptr) const override {
+        Ordinal start(index);
+        Ordinal len = (count == -1) ? (get_cardinality() - start) : Ordinal(count);
+        return context->Allocate<SliceSequence<T>>(this, start, len, context);
+    }
+
+    Sequence<T>* get_subsequence(int start_index, int end_index) const override {
+        return slice(start_index, end_index - start_index + 1);
+    }
        
     Sequence<T>* append(const T& item) override {
         auto* single_gen = context->Allocate<SingleItemGenerator<T>>(item);
@@ -142,67 +152,35 @@ public:
     }
 
     Sequence<T>* insert_at(const T& item, int index) override {
-        // Берем кусок ДО индекса, приклеиваем ЭЛЕМЕНТ, приклеиваем кусок ПОСЛЕ
-        // Кусок ДО индекса (длина = index)
         auto* left_part = slice(0, index); 
-
-        // Вставляемый элемент
         auto* single_gen = context->Allocate<SingleItemGenerator<T>>(item);
         auto* single_seq = context->Allocate<LazySequence<T>>(single_gen, context);
-
-        // Кусок ПОСЛЕ индекса (начиная с index, и до самого конца (-1))
-        auto* right_part = slice(index, -1);
-
-        return left_part->concat(single_seq)->concat(right_part);
+        auto* right_part = slice(index, -1); 
+        
+        auto* first_concat = left_part->concat(single_seq);
+        return first_concat->concat(right_part);
     }
 
     Sequence<T>* insert_after_materialized(const T& item) {
-        // Узнаем, сколько элементов сейчас реально вычислено
         int k = this->get_materialized_count();
-        
-        // Вставляем элемент ровно на эту границу
         return this->insert_at(item, k);
     }
 
     Sequence<T>* insert_and_restart(const T& item) {
         int k = this->get_materialized_count();
         
-        // Берем только то, что уже было вычислено
         auto* materialized_part = this->slice(0, k);
-        
-        // Вставляемый элемент
         auto* single_gen = context->Allocate<SingleItemGenerator<T>>(item);
         auto* single_seq = context->Allocate<LazySequence<T>>(single_gen, context);
         
-        // Склеиваем: вычисленное + элемент + весь текущий список
+        // Склеиваем: вычисленное + новый элемент + весь текущий список с нуля
         return materialized_part->concat(single_seq)->concat(const_cast<LazySequence<T>*>(this));
     }
 
     Sequence<T>* remove_at(int index) override {
-        // Склеиваем кусок ДО индекса и кусок ПОСЛЕ индекса
-        // Кусок ДО удаляемого элемента
         auto* left_part = slice(0, index);
-        
-        // Кусок ПОСЛЕ удаляемого элемента (пропускаем сам index)
         auto* right_part = slice(index + 1, -1); 
-        
         return left_part->concat(right_part);
-    }
-
-    Sequence<T>* get_subsequence(int start_index, int end_index) const override {
-        int count = end_index - start_index + 1;
-        return slice(start_index, count); // Переиспользуем slice
-    }
-
-
-    Sequence<T>* concat(Sequence<T>* list) const override {
-        auto* gen = context->Allocate<ConcatGenerator<T>>(this, list);
-        return context->Allocate<LazySequence<T>>(gen, context);
-    }
-
-    Sequence<T>* slice(int index, int count, const Sequence<T>* = nullptr) const override {
-        auto* gen = context->Allocate<SliceGenerator<T>>(this, index, count);
-        return context->Allocate<LazySequence<T>>(gen, context);
     }
 
     Sequence<T>* where(bool (*predicate)(const T&)) const override {
@@ -239,8 +217,6 @@ public:
 
 template <typename T>
 Sequence<T>* LazySequenceBuilder<T>::build() {
-    // Создаем генератор на основе накопленных данных
     auto* gen = context->Allocate<CollectionGenerator<T>>(buffer);
-    // Создаем ленивую последовательность
     return context->Allocate<LazySequence<T>>(gen, context);
 }

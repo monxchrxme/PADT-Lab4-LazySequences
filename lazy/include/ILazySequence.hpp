@@ -11,6 +11,9 @@ public:
 
     // Гарантируем что старый метод get() теперь работает через Ordinal
     const T& get(int index) const override {
+        if (index < 0) {
+            throw std::out_of_range("Index cannot be negative");
+        }
         return get_by_ordinal(Ordinal(index));
     }
     

@@ -21,7 +21,6 @@ public:
         if (!cardinality.is_infinite() && current_index >= cardinality.get_value()) {
             return Option<T>(); 
         }
-
         Option<T> result = generate_func(current_index);
         if (result.is_some()) { 
             current_index++;

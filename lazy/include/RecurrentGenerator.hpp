@@ -10,11 +10,10 @@ private:
     // Указатель на функцию-правило
     // Принимает всё текущее окно (Sequence) и возвращает новый элемент
     Option<T> (*rule)(const Sequence<T>&);
-    
     MutableArraySequence<T> window;
-    
     int window_size;
     int initial_yielded = 0; // Счетчик для выдачи стартовых элементов
+    int total_yielded = 0;
     Ordinal cardinality;
 
 public:
@@ -22,8 +21,7 @@ public:
     RecurrentGenerator(const Sequence<T>* initial_elements, 
                        Option<T> (*r)(const Sequence<T>&), 
                        Ordinal card = Ordinal::Omega())
-        : rule(r), cardinality(card) 
-    {
+        : rule(r), cardinality(card) {
         for (int i = 0; i < initial_elements->get_length(); ++i) {
             window.append(initial_elements->get(i));
         }
@@ -31,22 +29,20 @@ public:
     }
 
     Option<T> TryGetNext() override {
-        // Отдаем стартовые элементы 
+        if (!cardinality.is_infinite() && total_yielded >= cardinality.get_value()) {
+            return Option<T>();
+        }
+        Option<T> next_opt;
         if (initial_yielded < window_size) {
-            Option<T> val(window.get(initial_yielded));
-            initial_yielded++;
-            return val;
+            next_opt = Option<T>(window.get(initial_yielded++));
+        } else {
+            next_opt = rule(window);
+            if (next_opt.is_some()) {
+                window.remove_at(0);
+                window.append(next_opt.unwrap());
+            }
         }
-
-        // Применяем правило к текущему окно после (после конца стартовых эл-тов) 
-        Option<T> next_opt = rule(window);
-
-        // Если правило смогло сгенерировать элемент то сдвигаем окно
-        if (next_opt.is_some()) {
-            window.remove_at(0); 
-            window.append(next_opt.unwrap());
-        }
-
+        if (next_opt.is_some()) total_yielded++;
         return next_opt;
     }
 

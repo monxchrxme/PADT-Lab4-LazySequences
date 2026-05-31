@@ -368,3 +368,53 @@ TEST(LazyOperationsTest, InsertAndRestart) {
     EXPECT_EQ(modified->get(3), 0);  // Список начался заново
     EXPECT_EQ(modified->get(4), 1);
 }
+
+// ТЕСТЫ ДЛЯ ТРАНСФИНИТНОЙ МАТЕМАТИКИ И ДЕРЕВЬЕВ
+
+// Второе правило для наглядности (выдает 100, 101, 102...)
+Option<int> HundredsRule(int index) {
+    return Option<int>(index + 100);
+}
+
+TEST(LazyOperationsTest, TransfiniteConcatenation) {
+    LazyContext ctx;
+    
+    // Первая бесконечность: 0, 1, 2, 3... (длина 1w)
+    auto* gen1 = ctx.Allocate<FunctionGenerator<int>>(SequentialRule);
+    auto* seq1 = ctx.Allocate<LazySequence<int>>(gen1, &ctx);
+
+    // Вторая бесконечность: 100, 101, 102... (длина 1w)
+    auto* gen2 = ctx.Allocate<FunctionGenerator<int>>(HundredsRule);
+    auto* seq2 = ctx.Allocate<LazySequence<int>>(gen2, &ctx);
+
+    // Склеиваем две бесокнечные последовательности
+    Sequence<int>* concat_seq = seq1->concat(seq2);
+
+    // Кастуем к нашему расширенному интерфейсу, чтобы получить доступ к ординалам
+    auto* lazy_concat = dynamic_cast<ILazySequence<int>*>(concat_seq);
+    ASSERT_NE(lazy_concat, nullptr);
+
+    // 1. Проверяем кардинальность: w + w = 2w
+    EXPECT_EQ(lazy_concat->get_cardinality(), Ordinal(2, 0));
+
+    // 2. Доступ к первой бесконечности (w = 0, offset = 5)
+    // Ожидаем 5, так как это элемент из seq1
+    EXPECT_EQ(lazy_concat->get_by_ordinal(Ordinal(0, 5)), 5);
+
+    // Запрашиваем индекс w + 5 (1 бесконечность и 5 смещение)
+    // ConcatSequence отнимет длину левой части (1w) и запросит индекс 5 у seq2
+    EXPECT_EQ(lazy_concat->get_by_ordinal(Ordinal(1, 5)), 105);
+}
+
+TEST(LazySequenceEdgeCases, BasicSequenceRejectsTransfinite) {
+    LazyContext ctx;
+    auto* gen = ctx.Allocate<FunctionGenerator<int>>(SequentialRule);
+    auto* seq = ctx.Allocate<LazySequence<int>>(gen, &ctx);
+    
+    auto* lazy_seq = dynamic_cast<ILazySequence<int>*>(seq);
+
+    // Попытка получить элемент 1w из базового sequence должна выдать ошибку,
+    // так как он физически кэширует только конечные индексы в обычный массив
+    // Трансфинитные прыжки разрешены только для древовидных узлов (ConcatSequence)
+    EXPECT_THROW(lazy_seq->get_by_ordinal(Ordinal(1, 0)), std::logic_error);
+}
