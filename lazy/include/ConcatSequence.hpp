@@ -58,7 +58,6 @@ public:
         return context->Allocate<SliceSequence<T>>(this, start, len, context);
     }
 
-    // И чтобы get_subsequence тоже заработал:
     Sequence<T>* get_subsequence(int start_index, int end_index) const override {
         return slice(start_index, end_index - start_index + 1);
     }
