@@ -220,3 +220,73 @@ Sequence<T>* LazySequenceBuilder<T>::build() {
     auto* gen = context->Allocate<CollectionGenerator<T>>(buffer);
     return context->Allocate<LazySequence<T>>(gen, context);
 }
+
+// Реализации для SliceSequence 
+
+template <typename T> Sequence<T>* SliceSequence<T>::append(const T& item) {
+    auto* single_gen = context->Allocate<SingleItemGenerator<T>>(item);
+    auto* single_seq = context->Allocate<LazySequence<T>>(single_gen, context);
+    return this->concat(single_seq);
+}
+
+template <typename T> Sequence<T>* SliceSequence<T>::prepend(const T& item) {
+    auto* single_gen = context->Allocate<SingleItemGenerator<T>>(item);
+    auto* single_seq = context->Allocate<LazySequence<T>>(single_gen, context);
+    return single_seq->concat(const_cast<SliceSequence<T>*>(this));
+}
+
+template <typename T> Sequence<T>* SliceSequence<T>::insert_at(const T& item, int index) {
+    auto* left_part = this->slice(0, index); 
+    auto* single_gen = context->Allocate<SingleItemGenerator<T>>(item);
+    auto* single_seq = context->Allocate<LazySequence<T>>(single_gen, context);
+    auto* right_part = this->slice(index, -1); 
+    return left_part->concat(single_seq)->concat(right_part);
+}
+
+template <typename T> Sequence<T>* SliceSequence<T>::where(bool (*predicate)(const T&)) const {
+    auto* filtered_gen = context->Allocate<FilterGenerator<T>>(this, predicate);
+    return context->Allocate<LazySequence<T>>(filtered_gen, context);
+}
+
+template <typename T> ISequenceBuilder<T>* SliceSequence<T>::create_builder() const {
+    return context->Allocate<LazySequenceBuilder<T>>(context);
+}
+
+template <typename T> IEnumerator<T>* SliceSequence<T>::get_enumerator() const {
+    return context->Allocate<LazyEnumerator<T>>(this);
+}
+
+// Реализации для ConcatSequence
+
+template <typename T> Sequence<T>* ConcatSequence<T>::append(const T& item) {
+    auto* single_gen = context->Allocate<SingleItemGenerator<T>>(item);
+    auto* single_seq = context->Allocate<LazySequence<T>>(single_gen, context);
+    return this->concat(single_seq);
+}
+
+template <typename T> Sequence<T>* ConcatSequence<T>::prepend(const T& item) {
+    auto* single_gen = context->Allocate<SingleItemGenerator<T>>(item);
+    auto* single_seq = context->Allocate<LazySequence<T>>(single_gen, context);
+    return single_seq->concat(const_cast<ConcatSequence<T>*>(this));
+}
+
+template <typename T> Sequence<T>* ConcatSequence<T>::insert_at(const T& item, int index) {
+    auto* left_part = this->slice(0, index); 
+    auto* single_gen = context->Allocate<SingleItemGenerator<T>>(item);
+    auto* single_seq = context->Allocate<LazySequence<T>>(single_gen, context);
+    auto* right_part = this->slice(index, -1); 
+    return left_part->concat(single_seq)->concat(right_part);
+}
+
+template <typename T> Sequence<T>* ConcatSequence<T>::where(bool (*predicate)(const T&)) const {
+    auto* filtered_gen = context->Allocate<FilterGenerator<T>>(this, predicate);
+    return context->Allocate<LazySequence<T>>(filtered_gen, context);
+}
+
+template <typename T> ISequenceBuilder<T>* ConcatSequence<T>::create_builder() const {
+    return context->Allocate<LazySequenceBuilder<T>>(context);
+}
+
+template <typename T> IEnumerator<T>* ConcatSequence<T>::get_enumerator() const {
+    return context->Allocate<LazyEnumerator<T>>(this);
+}
