@@ -221,21 +221,79 @@ Sequence<T>* LazySequenceBuilder<T>::build() {
     return context->Allocate<LazySequence<T>>(gen, context);
 }
 
+// РЕАЛИЗАЦИЯ ЦИКЛИЧЕСКИ ЗАВИСИМЫХ МЕТОДОВ
+
 // Реализации для SliceSequence 
 
-template <typename T> Sequence<T>* SliceSequence<T>::append(const T& item) {
+template <typename T>
+Sequence<T>* SliceSequence<T>::concat(Sequence<T>* list) const {
+    const auto* right_lazy = dynamic_cast<const ILazySequence<T>*>(list);
+    if (!right_lazy) {
+        right_lazy = context->Allocate<SequenceWrapper<T>>(list);
+    }
+    return context->Allocate<ConcatSequence<T>>(this, right_lazy, context);
+}
+
+template <typename T>
+Sequence<T>* SliceSequence<T>::slice(int index, int count, const Sequence<T>* /*elements*/) const {
+    Ordinal new_start = start_index + Ordinal(index);
+    Ordinal new_len = (count == -1) ? (length - Ordinal(index)) : Ordinal(count);
+    return context->Allocate<SliceSequence<T>>(source, new_start, new_len, context);
+}
+
+template <typename T>
+Sequence<T>* SliceSequence<T>::get_subsequence(int start_idx, int end_idx) const {
+    return this->slice(start_idx, end_idx - start_idx + 1);
+}
+
+template <typename T>
+Sequence<T>* SliceSequence<T>::create_empty() const {
+    return this->slice(0, 0);
+}
+
+template <typename T>
+Sequence<T>* SliceSequence<T>::clone() const {
+    return this->slice(0, -1);
+}
+
+template <typename T>
+Sequence<T>* SliceSequence<T>::remove_at(int index) {
+    auto* left_part = this->slice(0, index);
+    auto* right_part = this->slice(index + 1, -1);
+    return left_part->concat(right_part);
+}
+
+template <typename T>
+T SliceSequence<T>::reduce(T (*reducer)(const T&, const T&), const T& initial_value) const {
+    Ordinal card = this->get_cardinality();
+    if (card.is_infinite()) {
+        throw std::logic_error("Cannot reduce an infinite SliceSequence");
+    }
+    
+    T result = initial_value;
+    int len = card.get_value();
+    for (int i = 0; i < len; ++i) {
+        result = reducer(result, this->get_by_ordinal(Ordinal(i)));
+    }
+    return result;
+}
+
+template <typename T> 
+Sequence<T>* SliceSequence<T>::append(const T& item) {
     auto* single_gen = context->Allocate<SingleItemGenerator<T>>(item);
     auto* single_seq = context->Allocate<LazySequence<T>>(single_gen, context);
     return this->concat(single_seq);
 }
 
-template <typename T> Sequence<T>* SliceSequence<T>::prepend(const T& item) {
+template <typename T> 
+Sequence<T>* SliceSequence<T>::prepend(const T& item) {
     auto* single_gen = context->Allocate<SingleItemGenerator<T>>(item);
     auto* single_seq = context->Allocate<LazySequence<T>>(single_gen, context);
     return single_seq->concat(const_cast<SliceSequence<T>*>(this));
 }
 
-template <typename T> Sequence<T>* SliceSequence<T>::insert_at(const T& item, int index) {
+template <typename T> 
+Sequence<T>* SliceSequence<T>::insert_at(const T& item, int index) {
     auto* left_part = this->slice(0, index); 
     auto* single_gen = context->Allocate<SingleItemGenerator<T>>(item);
     auto* single_seq = context->Allocate<LazySequence<T>>(single_gen, context);
@@ -243,34 +301,93 @@ template <typename T> Sequence<T>* SliceSequence<T>::insert_at(const T& item, in
     return left_part->concat(single_seq)->concat(right_part);
 }
 
-template <typename T> Sequence<T>* SliceSequence<T>::where(bool (*predicate)(const T&)) const {
+template <typename T> 
+Sequence<T>* SliceSequence<T>::where(bool (*predicate)(const T&)) const {
     auto* filtered_gen = context->Allocate<FilterGenerator<T>>(this, predicate);
     return context->Allocate<LazySequence<T>>(filtered_gen, context);
 }
 
-template <typename T> ISequenceBuilder<T>* SliceSequence<T>::create_builder() const {
+template <typename T> 
+ISequenceBuilder<T>* SliceSequence<T>::create_builder() const {
     return context->Allocate<LazySequenceBuilder<T>>(context);
 }
 
-template <typename T> IEnumerator<T>* SliceSequence<T>::get_enumerator() const {
+template <typename T> 
+IEnumerator<T>* SliceSequence<T>::get_enumerator() const {
     return context->Allocate<LazyEnumerator<T>>(this);
 }
 
 // Реализации для ConcatSequence
 
-template <typename T> Sequence<T>* ConcatSequence<T>::append(const T& item) {
+template <typename T>
+Sequence<T>* ConcatSequence<T>::concat(Sequence<T>* list) const {
+    const auto* right_lazy = dynamic_cast<const ILazySequence<T>*>(list);
+    if (!right_lazy) {
+        right_lazy = context->Allocate<SequenceWrapper<T>>(list);
+    }
+    return context->Allocate<ConcatSequence<T>>(this, right_lazy, context);
+}
+
+template <typename T>
+Sequence<T>* ConcatSequence<T>::slice(int index, int count, const Sequence<T>* /*elements*/) const {
+    Ordinal start(index);
+    Ordinal len = (count == -1) ? (this->get_cardinality() - start) : Ordinal(count);
+    return context->Allocate<SliceSequence<T>>(this, start, len, context);
+}
+
+template <typename T>
+Sequence<T>* ConcatSequence<T>::get_subsequence(int start_idx, int end_idx) const {
+    return this->slice(start_idx, end_idx - start_idx + 1);
+}
+
+template <typename T>
+Sequence<T>* ConcatSequence<T>::create_empty() const {
+    return this->slice(0, 0);
+}
+
+template <typename T>
+Sequence<T>* ConcatSequence<T>::clone() const {
+    return this->slice(0, -1);
+}
+
+template <typename T>
+Sequence<T>* ConcatSequence<T>::remove_at(int index) {
+    auto* left_part = this->slice(0, index);
+    auto* right_part = this->slice(index + 1, -1);
+    return left_part->concat(right_part);
+}
+
+template <typename T>
+T ConcatSequence<T>::reduce(T (*reducer)(const T&, const T&), const T& initial_value) const {
+    Ordinal card = this->get_cardinality();
+    if (card.is_infinite()) {
+        throw std::logic_error("Cannot reduce an infinite ConcatSequence");
+    }
+    
+    T result = initial_value;
+    int len = card.get_value();
+    for (int i = 0; i < len; ++i) {
+        result = reducer(result, this->get_by_ordinal(Ordinal(i)));
+    }
+    return result;
+}
+
+template <typename T> 
+Sequence<T>* ConcatSequence<T>::append(const T& item) {
     auto* single_gen = context->Allocate<SingleItemGenerator<T>>(item);
     auto* single_seq = context->Allocate<LazySequence<T>>(single_gen, context);
     return this->concat(single_seq);
 }
 
-template <typename T> Sequence<T>* ConcatSequence<T>::prepend(const T& item) {
+template <typename T> 
+Sequence<T>* ConcatSequence<T>::prepend(const T& item) {
     auto* single_gen = context->Allocate<SingleItemGenerator<T>>(item);
     auto* single_seq = context->Allocate<LazySequence<T>>(single_gen, context);
     return single_seq->concat(const_cast<ConcatSequence<T>*>(this));
 }
 
-template <typename T> Sequence<T>* ConcatSequence<T>::insert_at(const T& item, int index) {
+template <typename T> 
+Sequence<T>* ConcatSequence<T>::insert_at(const T& item, int index) {
     auto* left_part = this->slice(0, index); 
     auto* single_gen = context->Allocate<SingleItemGenerator<T>>(item);
     auto* single_seq = context->Allocate<LazySequence<T>>(single_gen, context);
@@ -278,15 +395,18 @@ template <typename T> Sequence<T>* ConcatSequence<T>::insert_at(const T& item, i
     return left_part->concat(single_seq)->concat(right_part);
 }
 
-template <typename T> Sequence<T>* ConcatSequence<T>::where(bool (*predicate)(const T&)) const {
+template <typename T> 
+Sequence<T>* ConcatSequence<T>::where(bool (*predicate)(const T&)) const {
     auto* filtered_gen = context->Allocate<FilterGenerator<T>>(this, predicate);
     return context->Allocate<LazySequence<T>>(filtered_gen, context);
 }
 
-template <typename T> ISequenceBuilder<T>* ConcatSequence<T>::create_builder() const {
+template <typename T> 
+ISequenceBuilder<T>* ConcatSequence<T>::create_builder() const {
     return context->Allocate<LazySequenceBuilder<T>>(context);
 }
 
-template <typename T> IEnumerator<T>* ConcatSequence<T>::get_enumerator() const {
+template <typename T> 
+IEnumerator<T>* ConcatSequence<T>::get_enumerator() const {
     return context->Allocate<LazyEnumerator<T>>(this);
 }

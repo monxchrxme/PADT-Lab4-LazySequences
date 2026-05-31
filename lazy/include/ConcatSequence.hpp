@@ -43,60 +43,13 @@ public:
         return get_by_ordinal(Ordinal(card.get_value() - 1));
     }
     
-    // Склейка цепочек: если к склеенному списку клеят еще один, строим дерево дальше
-    Sequence<T>* concat(Sequence<T>* list) const override {
-        const auto* right_lazy = dynamic_cast<const ILazySequence<T>*>(list);
-        if (!right_lazy) {
-            right_lazy = context->Allocate<SequenceWrapper<T>>(list); // Адаптируем новый список 
-        }
-        return context->Allocate<ConcatSequence<T>>(this, right_lazy, context);
-    }
-
-    // Срез для склеенного списка
-    Sequence<T>* slice(int index, int count, const Sequence<T>* = nullptr) const override {
-        Ordinal start(index);
-        Ordinal len = (count == -1) ? (get_cardinality() - start) : Ordinal(count);
-        return context->Allocate<SliceSequence<T>>(this, start, len, context);
-    }
-
-    // Методы, реализуемые на базе slice и concat 
-
-    Sequence<T>* get_subsequence(int start_index, int end_index) const override {
-        return slice(start_index, end_index - start_index + 1);
-    }
-
-    Sequence<T>* get_subsequence(int start_index, int end_index) const override { 
-        return this->slice(start_index, end_index - start_index + 1); 
-    }
-
-    Sequence<T>* create_empty() const override { 
-        return this->slice(0, 0); 
-    }
-
-    Sequence<T>* clone() const override { 
-        return this->slice(0, -1); 
-    }
-
-    Sequence<T>* remove_at(int index) override { 
-        auto* left_part = this->slice(0, index);
-        auto* right_part = this->slice(index + 1, -1);
-        return left_part->concat(right_part);
-    }
-
-    T reduce(T (*reducer)(const T&, const T&), const T &initial_value) const override { 
-        Ordinal card = this->get_cardinality();
-        if (card.is_infinite()) {
-            throw std::logic_error("Cannot reduce an infinite ConcatSequence");
-        }
-        T result = initial_value;
-        int len = card.get_value();
-        for (int i = 0; i < len; ++i) {
-            result = reducer(result, this->get_by_ordinal(Ordinal(i)));
-        }
-        return result;
-    }
-
-    // Методы, требующие новых классов (реализовына внизу LyzySequence.hpp)
+    Sequence<T>* concat(Sequence<T>* list) const override;
+    Sequence<T>* slice(int index, int count, const Sequence<T>* = nullptr) const override;
+    Sequence<T>* get_subsequence(int start_index, int end_index) const override;
+    Sequence<T>* create_empty() const override;
+    Sequence<T>* clone() const override;
+    Sequence<T>* remove_at(int index) override;
+    T reduce(T (*reducer)(const T&, const T&), const T &initial_value) const override;
 
     Sequence<T>* append(const T& item) override;
     Sequence<T>* prepend(const T& item) override;
