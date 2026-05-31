@@ -33,7 +33,7 @@ TEST(FsmTest, StateMachineLogicAndStressTest) {
     rules.add_rule(State::SEEN_A, Event::CHAR_OTHER, State::START); // Ошибка, сброс
 
     // 2. Создаем "гигантский" источник данных (test_data_length событий)
-    auto* huge_gen = ctx.Allocate<FunctionGenerator<Event>>(MassiveDataRule, Cardinal(test_data_length));
+    auto* huge_gen = ctx.Allocate<FunctionGenerator<Event>>(MassiveDataRule, Ordinal(test_data_length));
     GeneratorReadStream<Event> input_stream(huge_gen);
     input_stream.open();
 

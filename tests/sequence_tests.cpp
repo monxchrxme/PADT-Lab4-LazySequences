@@ -94,7 +94,7 @@ TEST(LazySequenceTest, FunctionGeneratorFiniteSequence) {
     LazyContext ctx;
 
     // Передаем правило и явно указываем кардинальность = 3
-    auto* gen = ctx.Allocate<FunctionGenerator<int>>(FiniteSquareRule, Cardinal(3));
+    auto* gen = ctx.Allocate<FunctionGenerator<int>>(FiniteSquareRule, Ordinal(3));
     auto* seq = ctx.Allocate<LazySequence<int>>(gen, &ctx);
 
     // Проверяем классические методы коллекции
@@ -186,10 +186,10 @@ TEST(LazyOperationsTest, ConcatOperation) {
     LazyContext ctx;
     
     // Создаем два конечных списка: [0, 1] и [0, 1, 2]
-    auto* gen1 = ctx.Allocate<FunctionGenerator<int>>(SequentialRule, Cardinal(2));
+    auto* gen1 = ctx.Allocate<FunctionGenerator<int>>(SequentialRule, Ordinal(2));
     auto* seq1 = ctx.Allocate<LazySequence<int>>(gen1, &ctx);
     
-    auto* gen2 = ctx.Allocate<FunctionGenerator<int>>(SequentialRule, Cardinal(3));
+    auto* gen2 = ctx.Allocate<FunctionGenerator<int>>(SequentialRule, Ordinal(3));
     auto* seq2 = ctx.Allocate<LazySequence<int>>(gen2, &ctx);
 
     // Склеиваем
@@ -204,7 +204,7 @@ TEST(LazyOperationsTest, ConcatOperation) {
 
 TEST(LazyOperationsTest, MutationsAreImmutable) {
     LazyContext ctx;
-    auto* gen = ctx.Allocate<FunctionGenerator<int>>(SequentialRule, Cardinal(3));
+    auto* gen = ctx.Allocate<FunctionGenerator<int>>(SequentialRule, Ordinal(3));
     auto* base_seq = ctx.Allocate<LazySequence<int>>(gen, &ctx); // [0, 1, 2]
 
     // 1. Append
@@ -241,7 +241,7 @@ TEST(LazyInfrastructureTest, BuilderCreatesLazySequence) {
     LazyContext ctx;
     
     // Создаем "пустышку", чтобы просто дернуть create_builder()
-    auto* dummy_gen = ctx.Allocate<FunctionGenerator<int>>(SequentialRule, Cardinal(0));
+    auto* dummy_gen = ctx.Allocate<FunctionGenerator<int>>(SequentialRule, Ordinal(0));
     auto* dummy_seq = ctx.Allocate<LazySequence<int>>(dummy_gen, &ctx);
 
     // Берем билдер
@@ -261,7 +261,7 @@ TEST(LazyInfrastructureTest, BuilderCreatesLazySequence) {
 
 TEST(LazyInfrastructureTest, EnumeratorIteratesCorrectly) {
     LazyContext ctx;
-    auto* gen = ctx.Allocate<FunctionGenerator<int>>(SequentialRule, Cardinal(3));
+    auto* gen = ctx.Allocate<FunctionGenerator<int>>(SequentialRule, Ordinal(3));
     auto* seq = ctx.Allocate<LazySequence<int>>(gen, &ctx); // [0, 1, 2]
 
     IEnumerator<int>* enumerator = seq->get_enumerator();
@@ -294,7 +294,7 @@ int SumReducer(const int& acc, const int& val) {
 
 TEST(LazySequenceEdgeCases, ReduceWorksOnFiniteSequence) {
     LazyContext ctx;
-    auto* gen = ctx.Allocate<FunctionGenerator<int>>(SequentialRule, Cardinal(4)); // 0, 1, 2, 3
+    auto* gen = ctx.Allocate<FunctionGenerator<int>>(SequentialRule, Ordinal(4)); // 0, 1, 2, 3
     auto* seq = ctx.Allocate<LazySequence<int>>(gen, &ctx);
 
     // 0 + 1 + 2 + 3 = 6
@@ -304,7 +304,7 @@ TEST(LazySequenceEdgeCases, ReduceWorksOnFiniteSequence) {
 
 TEST(LazySequenceEdgeCases, OutOfBoundsAccessThrows) {
     LazyContext ctx;
-    auto* gen = ctx.Allocate<FunctionGenerator<int>>(SequentialRule, Cardinal(2)); // 0, 1
+    auto* gen = ctx.Allocate<FunctionGenerator<int>>(SequentialRule, Ordinal(2)); // 0, 1
     auto* seq = ctx.Allocate<LazySequence<int>>(gen, &ctx);
 
     EXPECT_THROW(seq->get(-1), std::out_of_range); // Отрицательный индекс

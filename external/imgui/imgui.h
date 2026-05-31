@@ -178,7 +178,7 @@ enum ImGuiMouseSource : int;        // -> enum ImGuiMouseSource      // Enum; A 
 typedef int ImGuiCol;               // -> enum ImGuiCol_             // Enum: A color identifier for styling
 typedef int ImGuiCond;              // -> enum ImGuiCond_            // Enum: A condition for many Set*() functions
 typedef int ImGuiDataType;          // -> enum ImGuiDataType_        // Enum: A primary data type
-typedef int ImGuiDir;               // -> enum ImGuiDir_             // Enum: A cardinal direction
+typedef int ImGuiDir;               // -> enum ImGuiDir_             // Enum: A Ordinal direction
 typedef int ImGuiMouseButton;       // -> enum ImGuiMouseButton_     // Enum: A mouse button identifier (0=left, 1=right, 2=middle)
 typedef int ImGuiMouseCursor;       // -> enum ImGuiMouseCursor_     // Enum: A mouse cursor shape
 typedef int ImGuiSortDirection;     // -> enum ImGuiSortDirection_   // Enum: A sorting direction (ascending or descending)
@@ -1283,7 +1283,7 @@ enum ImGuiDataType_
     ImGuiDataType_COUNT
 };
 
-// A cardinal direction
+// A Ordinal direction
 enum ImGuiDir_
 {
     ImGuiDir_None    = -1,

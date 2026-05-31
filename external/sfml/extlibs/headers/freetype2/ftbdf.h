@@ -112,7 +112,7 @@ FT_BEGIN_HEADER
   *    u.integer ::
   *      A signed integer, if type is @BDF_PROPERTY_TYPE_INTEGER.
   *
-  *    u.cardinal ::
+  *    u.Ordinal ::
   *      An unsigned integer, if type is @BDF_PROPERTY_TYPE_CARDINAL.
   */
   typedef struct  BDF_PropertyRec_
@@ -121,7 +121,7 @@ FT_BEGIN_HEADER
     union {
       const char*     atom;
       FT_Int32        integer;
-      FT_UInt32       cardinal;
+      FT_UInt32       Ordinal;
 
     } u;
 

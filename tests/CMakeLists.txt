@@ -1,7 +1,7 @@
 set(LAZY_TEST_FILES 
-    cardinal_tests.cpp 
     context_tests.cpp 
     sequence_tests.cpp
+    ordinal_tests.cpp
 )
 add_executable(tests_lazy ${LAZY_TEST_FILES})
 target_link_libraries(tests_lazy PRIVATE lazy_lib GTest::gtest_main)

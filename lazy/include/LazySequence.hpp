@@ -108,12 +108,12 @@ public:
         return cache.get(cache.get_length() - 1);
     }
 
-    Cardinal get_cardinality() const {
+    Ordinal get_cardinality() const {
         return generator->get_cardinality();
     }
 
     int get_length() const override {
-        Cardinal card = get_cardinality();
+        Ordinal card = get_cardinality();
         if (card.is_infinite()) {
             throw std::logic_error("Cannot get integer length of an infinite sequence. Use get_cardinality().");
         }

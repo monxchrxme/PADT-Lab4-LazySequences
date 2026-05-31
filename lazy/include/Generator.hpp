@@ -2,7 +2,7 @@
 
 #include "IAllocatedObject.hpp"
 #include "option.hpp" 
-#include "Cardinal.hpp"
+#include "Ordinal.hpp"
 
 template <typename T>
 class Generator : public IAllocatedObject {
@@ -12,5 +12,5 @@ public:
     // Возвращает Option с элементом, либо пустой Option, если достигнут конец
     virtual Option<T> TryGetNext() = 0;
 
-    virtual Cardinal get_cardinality() const = 0;
+    virtual Ordinal get_cardinality() const = 0;
 };

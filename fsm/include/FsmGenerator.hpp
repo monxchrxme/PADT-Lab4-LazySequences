@@ -29,10 +29,10 @@ public:
         return Option<TState>(current_state);
     }
 
-    Cardinal get_cardinality() const override {
+    Ordinal get_cardinality() const override {
         // Длина потока состояний равна длине потока событий
         // Так как мы не всегда можем знать длину входного потока, 
         // безопасно вернуть Infinity (перекидываем ответственность на ленивый список)
-        return Cardinal::Infinity(); 
+        return Ordinal::Omega(); 
     }
 };

@@ -75,7 +75,7 @@ void AppUI::RunStressTest() {
     g_target_length = stress_test_amount;
     LazyContext ctx;
 
-    auto* gen = ctx.Allocate<FunctionGenerator<Event>>(UIMassiveDataRule, Cardinal(g_target_length));
+    auto* gen = ctx.Allocate<FunctionGenerator<Event>>(UIMassiveDataRule, Ordinal(g_target_length));
     GeneratorReadStream<Event> input_stream(gen);
     input_stream.open();
 

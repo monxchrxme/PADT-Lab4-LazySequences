@@ -23,8 +23,8 @@ public:
         return Option<T>();
     }
 
-    Cardinal get_cardinality() const override {
+    Ordinal get_cardinality() const override {
         // Длина конечна и известна заранее
-        return Cardinal(items.get_length());
+        return Ordinal(items.get_length());
     }
 };

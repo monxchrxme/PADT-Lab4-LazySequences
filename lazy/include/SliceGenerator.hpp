@@ -32,12 +32,12 @@ public:
         }
     }
 
-    Cardinal get_cardinality() const override {
+    Ordinal get_cardinality() const override {
         if (elements_left == -1) {
             // Если режем "до конца", то кардинальность зависит от остатка родителя
             // Для упрощения возвращаем Infinity, если родитель бесконечен
             return source->get_length();
         }
-        return Cardinal(elements_left);
+        return Ordinal(elements_left);
     }
 };

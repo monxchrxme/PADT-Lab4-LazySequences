@@ -15,13 +15,13 @@ private:
     
     int window_size;
     int initial_yielded = 0; // Счетчик для выдачи стартовых элементов
-    Cardinal cardinality;
+    Ordinal cardinality;
 
 public:
     // Конструктор принимает стартовые элементы окна и само правило
     RecurrentGenerator(const Sequence<T>* initial_elements, 
                        Option<T> (*r)(const Sequence<T>&), 
-                       Cardinal card = Cardinal::Infinity())
+                       Ordinal card = Ordinal::Omega())
         : rule(r), cardinality(card) 
     {
         for (int i = 0; i < initial_elements->get_length(); ++i) {
@@ -50,7 +50,7 @@ public:
         return next_opt;
     }
 
-    Cardinal get_cardinality() const override {
+    Ordinal get_cardinality() const override {
         return cardinality;
     }
 };

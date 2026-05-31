@@ -9,11 +9,11 @@ private:
     // Функция принимает int (индекс) и возвращает Option<T>
     Option<T> (*generate_func)(int);
     int current_index = 0;
-    Cardinal cardinality;
+    Ordinal cardinality;
 
 public:
     // По умолчанию считаем такие генераторы бесконечными
-    explicit FunctionGenerator(Option<T> (*func)(int), Cardinal card = Cardinal::Infinity()) 
+    explicit FunctionGenerator(Option<T> (*func)(int), Ordinal card = Ordinal::Omega()) 
         : generate_func(func), cardinality(card) {}
 
     Option<T> TryGetNext() override {
@@ -29,7 +29,7 @@ public:
         return result;
     }
 
-    Cardinal get_cardinality() const override {
+    Ordinal get_cardinality() const override {
         return cardinality;
     }
 };

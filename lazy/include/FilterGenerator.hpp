@@ -36,10 +36,10 @@ public:
         }
     }
 
-    Cardinal get_cardinality() const override {
+    Ordinal get_cardinality() const override {
         // Вычислить точный размер отфильтрованного ленивого списка невозможно 
         // без его полной материализации (что приведет к зависанию на бесконечности)
         // Поэтому возвращаем Infinity
-        return Cardinal::Infinity();
+        return Ordinal::Omega();
     }
 };

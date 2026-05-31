@@ -1725,7 +1725,7 @@ struct ImGuiOldColumns
 // [SECTION] Viewport support
 //-----------------------------------------------------------------------------
 
-// ImGuiViewport Private/Internals fields (cardinal sin: we are using inheritance!)
+// ImGuiViewport Private/Internals fields (Ordinal sin: we are using inheritance!)
 // Every instance of ImGuiViewport is in fact a ImGuiViewportP.
 struct ImGuiViewportP : public ImGuiViewport
 {

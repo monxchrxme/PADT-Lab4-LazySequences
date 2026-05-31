@@ -18,7 +18,7 @@ public:
         return Option<T>();
     }
 
-    Cardinal get_cardinality() const override {
-        return Cardinal(1);
+    Ordinal get_cardinality() const override {
+        return Ordinal(1);
     }
 };
