@@ -1,6 +1,6 @@
 #pragma once
 #include "StreamInterfaces.hpp"
-#include "mutable_array_sequence.hpp"
+#include "sequences/mutable_array_sequence.hpp"
 #include <stdexcept>
 
 template <typename T>

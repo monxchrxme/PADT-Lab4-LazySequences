@@ -1,5 +1,5 @@
 #pragma once
-#include "sequence.hpp" 
+#include "interfaces/sequence.hpp"
 #include "Ordinal.hpp"
 #include "IAllocatedObject.hpp"
 

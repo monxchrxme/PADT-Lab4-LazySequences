@@ -1,64 +1,46 @@
 cmake_minimum_required(VERSION 3.20)
-cmake_policy(SET CMP0135 NEW)
-project(LazySequences CXX)
+project(LazySequences LANGUAGES CXX)
 
-set(CMAKE_CXX_STANDARD 23)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
-
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 if(MSVC OR CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
-    set(CMAKE_MSVC_RUNTIME_LIBRARY
-            "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL"
-            CACHE STRING "" FORCE
-    )
     add_compile_options(/utf-8)
 endif()
 
-if(MSVC)
-    add_compile_options(/W4)
-else()
-    add_compile_options(-Wall -Wextra -Wpedantic)
+include(FetchContent)
+if(NOT TARGET PADT::Sequences)
+    FetchContent_Declare(padt_lab2
+        GIT_REPOSITORY https://github.com/monxchrxme/PADT-Lab2-Sequences.git
+        GIT_TAG 5baddc17a691a9d8a2d83c0b992cc5c5c94c6f63
+    )
+    FetchContent_MakeAvailable(padt_lab2)
 endif()
 
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-
-# Опция для сборки тестов
-option(BUILD_TESTING "Build the test suite" ON)
-
-set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
-set(SFML_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
-set(SFML_BUILD_DOC OFF CACHE BOOL "" FORCE)
-set(IMGUI_SFML_FIND_SFML OFF CACHE BOOL "" FORCE)
-set(IMGUI_SFML_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
-set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
-
-# Указываем, где лежит базовый ImGui (для imgui-sfml)
-set(IMGUI_DIR ${CMAKE_CURRENT_SOURCE_DIR}/external/imgui CACHE PATH "" FORCE)
-
-# ВЫКЛЮЧАЕМ ТЕСТЫ СТОРОННИХ БИБЛИОТЕК
-set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
-
-# ПОДКЛЮЧАЕМ ЛОКАЛЬНЫЕ ПАПКИ 
-add_subdirectory(external/googletest)
-add_subdirectory(external/sfml)
-add_subdirectory(external/imgui_sfml) 
-
-# ВКЛЮЧАЕМ ТЕСТЫ ОБРАТНО ДЛЯ НАШЕГО ПРОЕКТА
-set(BUILD_TESTING ON CACHE BOOL "" FORCE)
-enable_testing()
-include(GoogleTest)
-
-add_subdirectory(core)
 add_subdirectory(lazy)
 add_subdirectory(streams)
 add_subdirectory(fsm)
-add_subdirectory(app)
 
+if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
+    option(PADT_BUILD_GUI "Build the graphical FSM application" ON)
+    if(PADT_BUILD_GUI)
+        include(cmake/Gui.cmake)
+        add_subdirectory(app)
+    endif()
 
-if(BUILD_TESTING)
-    add_subdirectory(tests)
+    include(CTest)
+    if(BUILD_TESTING)
+        if(POLICY CMP0135)
+            cmake_policy(SET CMP0135 NEW)
+        endif()
+        FetchContent_Declare(googletest
+            URL https://github.com/google/googletest/archive/refs/tags/v1.14.0.tar.gz
+            URL_HASH SHA256=8ad598c73ad796e0d8280b082cebd82a630d73e73cd3c70057938a6501bba5d7
+        )
+        set(gtest_force_shared_crt ON CACHE BOOL "Use the shared MSVC runtime")
+        set(BUILD_GMOCK OFF CACHE BOOL "Build GoogleMock")
+        set(INSTALL_GTEST OFF CACHE BOOL "Install GoogleTest")
+        FetchContent_MakeAvailable(googletest)
+        include(GoogleTest)
+        add_subdirectory(tests)
+    endif()
 endif()
-
-
-
-

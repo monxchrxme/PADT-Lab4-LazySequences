@@ -1,7 +1,7 @@
 #pragma once
 
 #include "IAllocatedObject.hpp"
-#include "mutable_array_sequence.hpp" 
+#include "sequences/mutable_array_sequence.hpp"
 #include <utility>
 
 class LazyContext {

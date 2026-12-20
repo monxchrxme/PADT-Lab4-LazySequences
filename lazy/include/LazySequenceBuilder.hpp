@@ -1,5 +1,5 @@
 #pragma once
-#include "isequence_builder.hpp"
+#include "interfaces/isequence_builder.hpp"
 #include "CollectionGenerator.hpp"
 #include "LazyContext.hpp"
 

@@ -1,7 +1,7 @@
 #pragma once
 #include "StreamInterfaces.hpp"
 #include "StreamExceptions.hpp"
-#include "sequence.hpp"
+#include "interfaces/sequence.hpp"
 #include <stdexcept>
 
 template <typename T>

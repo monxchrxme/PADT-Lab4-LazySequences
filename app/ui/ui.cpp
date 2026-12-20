@@ -2,6 +2,7 @@
 #include <imgui.h>
 #include <imgui-SFML.h>
 #include <chrono>
+#include <stdexcept>
 
 #include "LazyContext.hpp"
 #include "FunctionGenerator.hpp"
@@ -102,7 +103,9 @@ void AppUI::AnalyzeFile() {
 AppUI::AppUI() : window(sf::VideoMode(1920, 1080), "Lab 4: Lazy FSM"), 
                  rules(State::START), 
                  current_state(State::START) {
-    ImGui::SFML::Init(window);
+    if (!ImGui::SFML::Init(window)) {
+        throw std::runtime_error("Failed to initialize ImGui-SFML");
+    }
 
     // Паттерн "AB"
     rules.add_rule(State::START, Event::CHAR_A, State::SEEN_A);
@@ -211,7 +214,7 @@ void AppUI::Run() {
         sf::Event event;
         while (window.pollEvent(event)) {
             ImGui::SFML::ProcessEvent(window, event);
-            if (event.type == sf::Event::Closed) window.close();
+            if (event.type == sf::Event::Closed) return;
         }
 
         ImGui::SFML::Update(window, deltaClock.restart());
@@ -330,6 +333,7 @@ void AppUI::Run() {
         }
         ImGui::End();
 
+        if (!window.isOpen()) return;
         window.clear(sf::Color(40, 40, 40));
         ImGui::SFML::Render(window);
         window.display();

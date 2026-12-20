@@ -1,5 +1,5 @@
 #pragma once
-#include "mutable_array_sequence.hpp"
+#include "sequences/mutable_array_sequence.hpp"
 
 // Класс хранит правила перехода: (Текущее состояние + Событие) -> Новое состояние
 template <typename TState, typename TEvent>

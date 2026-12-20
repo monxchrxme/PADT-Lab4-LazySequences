@@ -1,21 +1,11 @@
-set(LAZY_TEST_FILES 
-    context_tests.cpp 
-    sequence_tests.cpp
-    ordinal_tests.cpp
-)
-add_executable(tests_lazy ${LAZY_TEST_FILES})
-target_link_libraries(tests_lazy PRIVATE lazy_lib GTest::gtest_main)
+add_executable(tests_lazy context_tests.cpp sequence_tests.cpp ordinal_tests.cpp)
+target_link_libraries(tests_lazy PRIVATE PADT::LazySequences GTest::gtest_main)
 gtest_discover_tests(tests_lazy)
 
-
-# ТЕСТЫ ПОТОКОВ 
 add_executable(tests_streams streams_tests.cpp)
-# Подключаем и потоки, и ленивость
-target_link_libraries(tests_streams PRIVATE streams_lib lazy_lib GTest::gtest_main)
+target_link_libraries(tests_streams PRIVATE PADT::Streams GTest::gtest_main)
 gtest_discover_tests(tests_streams)
 
-
-# ТЕСТЫ АВТОМАТА 
 add_executable(tests_fsm fsm_tests.cpp)
-target_link_libraries(tests_fsm PRIVATE fsm_lib GTest::gtest_main)
+target_link_libraries(tests_fsm PRIVATE PADT::FSM GTest::gtest_main)
 gtest_discover_tests(tests_fsm)

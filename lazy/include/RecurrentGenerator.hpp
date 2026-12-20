@@ -1,8 +1,8 @@
 #pragma once
 
 #include "Generator.hpp"
-#include "sequence.hpp"
-#include "mutable_array_sequence.hpp"
+#include "interfaces/sequence.hpp"
+#include "sequences/mutable_array_sequence.hpp"
 
 template <typename T>
 class RecurrentGenerator : public Generator<T> {

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "ILazySequence.hpp"
-#include "mutable_array_sequence.hpp"
+#include "sequences/mutable_array_sequence.hpp"
 #include "LazyContext.hpp"
 #include "Generator.hpp"
 #include "SequenceWrapper.hpp"
@@ -110,7 +110,7 @@ public:
         return cache.get(cache.get_length() - 1);
     }
 
-    Ordinal get_cardinality() const {
+    Ordinal get_cardinality() const override {
         return generator->get_cardinality();
     }
 

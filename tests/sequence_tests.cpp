@@ -4,7 +4,7 @@
 #include "FunctionGenerator.hpp"
 #include "FilterGenerator.hpp"
 #include "RecurrentGenerator.hpp"
-#include "mutable_array_sequence.hpp"
+#include "sequences/mutable_array_sequence.hpp"
 
 
 static int g_formula_calls = 0;

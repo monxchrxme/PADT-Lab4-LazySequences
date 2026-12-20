@@ -33,7 +33,7 @@
 
 В качестве прикладной задачи (согласно варианту №6) реализована абстрактная машина состояний.
 *   **Матрица переходов (`FsmRuleEngine`):** Позволяет задавать правила вида `(Состояние, Событие) -> Новое Состояние`. Поддерживает Fallback-состояния для защиты от "мусорных" данных.
-*   **Потоковая генерация (`FsmGenerator`):** Сам автомат спроектирован как ленивый генератор. Он принимает на вход абстрактный поток событий `IReadOnlyStream`, перерабатывает его и отдает поток измененных состояний. 
+*   **Потоковая генерация (`FsmGenerator`):** Сам автомат спроектирован как ленивый генератор. Он принимает на вход абстрактный поток событий `IInputStream<T>`, перерабатывает его и отдает поток измененных состояний.
 *   **Стресс-устойчивость:** Автомат способен обработать огромное количество событий за считанные секунды с потреблением оперативной памяти $\approx O(1)$, так как элементы создаются, обрабатываются и уничтожаются по одному, без загрузки в ОЗУ.
 
 ---
@@ -43,7 +43,7 @@
 Для визуализации работы реализовано полноценное оконное Desktop-приложение (везде задействованы ADT Sequence).
 
 *   **Ручной режим (Manual Mode):** Интерактивная панель, позволяющая отправлять события в Автомат по нажатию кнопок. Содержит плавный скроллируемый лог переходов, возможность копирования лога в буфер обмена и динамическое масштабирование интерфейса (UI Scale) под любые мониторы.
-*   **Автоматический стресс-тест:** Инструмент для бенчмаркинга. Позволяет сгенерировать поток от 1 тысячи до 100 млн событий на лету. Встроен механизм Anti-Freeze (UI Pump), гарантирующий, что приложение не "зависнет" со стороны ОС (Windows Not Responding) во время массивных вычислений.
+*   **Автоматический стресс-тест:** Инструмент для бенчмаркинга. Позволяет сгенерировать поток от 10 тысяч до 100 млн событий на лету. Встроен механизм Anti-Freeze (UI Pump), гарантирующий, что приложение не "зависнет" со стороны ОС (Windows Not Responding) во время массивных вычислений.
 
 *   **Файловый процессинг (File I/O):** Генерация и анализ текстовых файлов размером до **1 ГБ**. Доказывает потребление $O(1)$ оперативной памяти при чтении данных напрямую с жесткого диска через `FileInputStream`. 
 
@@ -56,9 +56,7 @@ PADT-Lab4-LazySequences/
 ├── app/                              # Исходный код приложения
 │   ├── src/main.cpp                  # Точка входа в программу
 │   └── ui/ui.hpp, ui.cpp             # Графический интерфейс (ImGui + SFML)
-├── core/                             # ЯДРО: Лабораторная работа №2
-│   ├── include/                      # Sequence, MutableArraySequence, Option, IEnumerator...
-│   └── src/                          # Реализации базовых структур данных
+├── cmake/Gui.cmake                   # Загрузка SFML, Dear ImGui и ImGui-SFML
 ├── lazy/                             # МОДУЛЬ ЛЕНИВЫХ ВЫЧИСЛЕНИЙ
 │   ├── include/                
 │   │   ├── CollectionGenerator.hpp   # Генератор для интеграции "жадных" коллекций
@@ -96,7 +94,7 @@ PADT-Lab4-LazySequences/
 │   └── CMakeLists.txt
 ├── tests/                            # МОДУЛЬНЫЕ ТЕСТЫ (Google Test)
 │   ├── context_tests.cpp             # Проверка отсутствия утечек памяти в Арене
-│   ├── fsm_tests.cpp                 # Unit-тесты автомата и стресс-тест на 1 миллиард событий
+│   ├── fsm_tests.cpp                 # Unit-тесты автомата и стресс-тест на 10 млн событий
 │   ├── ordinal_tests.cpp             # Тесты некоммутативной арифметики ординалов
 │   ├── sequence_tests.cpp            # Тесты кэширования, деревьев, комбинаторики, Фибоначчи
 │   ├── streams_tests.cpp             # Тесты полиморфизма потоков и файловой системы
@@ -106,51 +104,59 @@ PADT-Lab4-LazySequences/
 
 ---
 
-## Руководство по сборке
+## Сборка и запуск
 
-### Требования
-*   **Компилятор:** Поддерживающий стандарт **C++23** (GCC, Clang, MSVC).
-*   **Система сборки:** CMake версии **3.20** или выше.
-*   Зависимости (SFML, Dear ImGui, Google Test) конфигурируются автоматически через `FetchContent` или из локальной папки `external/`.
+Нужны Git, CMake 3.20 или новее, компилятор с поддержкой C++23 и доступ к GitHub при первой конфигурации. CMake через `FetchContent` загружает [Lab2](https://github.com/monxchrxme/PADT-Lab2-Sequences) по хешу коммита. Для окна он также загружает SFML 2.6.2, Dear ImGui 1.90.4 и ImGui-SFML 2.6.1, для тестов — GoogleTest 1.14.0. CMake проверяет SHA-256 скачанных архивов.
 
-### Сборка через консоль
-1. Клонируйте репозиторий и перейдите в папку:
-   ```bash
-   git clone <URL_репозитория>
-   cd PADT-Lab4-LazySequences
-   ```
-2. Соберите проект:
-   ```bash
-   cmake --build build --config Release
-   ```
+- **macOS** — установите Xcode Command Line Tools (`xcode-select --install`) и CMake.
+- **Windows** — подойдёт Visual Studio с компонентами «Разработка классических приложений на C++».
+- **Linux** — для графики нужны заголовки X11, OpenGL, FreeType и udev. На Debian и Ubuntu установите `libx11-dev libxrandr-dev libxcursor-dev libgl1-mesa-dev libfreetype-dev libudev-dev pkg-config`.
 
-3. Запуск: 
-   ```bash
-   ./build/app/Release/Lab4_app.exe
-   ```
-### Сборка в IDE (Visual Studio / CLion / VS Code)
-Проект настроен на парадигму **Modern CMake**. Просто откройте папку проекта в вашей IDE. 
-Вам будут доступны несколько независимых Target'ов:
-*   `Lab4_app` — Графическое оконное приложение (Автомат состояний).
-*   `tests_sequences` — Тесты математики и ленивых коллекций.
-*   `tests_streams` — Тесты полиморфных потоков.
-*   `tests_fsm` — Тесты автомата состояний.
+Из корня репозитория выполните команды в терминале или PowerShell. Если меняли ОС или компилятор, используйте новый каталог сборки.
 
----
-
-## Запуск тестов
-
-Тестовое покрытие включает граничные случаи (Edge Cases), проверку утечек памяти в `LazyContext` (через классы-шпионы) и защиту от вечных циклов.
-
-Запуск всех тестов разом через CTest:
-```bash
-cd build
-ctest -C Release --output-on-failure
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release --parallel
+ctest --test-dir build -C Release --output-on-failure
 ```
 
-Запуск тестов по-отдельности через GTest:
-```bash
-./build/tests/Debug/tests_fsm.exe 
-./build/tests/Debug/tests_lazy.exe 
-./build/tests/Debug/tests_streams.exe 
+| Генератор CMake | Запуск |
+| --- | --- |
+| Makefiles или Ninja на macOS и Linux | `./build/app/Lab4_app` |
+| Xcode | `./build/app/Release/Lab4_app` |
+| Visual Studio | `.\build\app\Release\Lab4_app.exe` |
+| Ninja на Windows | `.\build\app\Lab4_app.exe` |
+
+Для быстрой проверки на вкладке **Manual Mode** нажмите **Send 'A'**, затем **Send 'B'**. Состояние сменится с `START` на `SEEN_A`, затем на `SUCCESS`. Файловый тест записывает `stress_test_data.txt` в текущий рабочий каталог. Сначала нажмите **Generate Test File**, затем **Analyze File**.
+
+В IDE откройте корневой `CMakeLists.txt` и выберите цель `Lab4_app`, `tests_lazy`, `tests_streams` или `tests_fsm`. Чтобы запустить только тесты автомата через CTest, выполните `ctest --test-dir build -C Release -R FsmTest --output-on-failure`.
+
+Дополнительные параметры первой команды можно сочетать.
+
+- `-DPADT_BUILD_GUI=OFF` отключает приложение и загрузку графических библиотек. Подходит для запуска тестов на сервере.
+- `-DBUILD_TESTING=OFF` отключает тесты и загрузку GoogleTest. Пропустите команду `ctest`.
+- `-DFETCHCONTENT_SOURCE_DIR_PADT_LAB2=/путь/к/Lab2` использует локальную версию Lab2 с целью `PADT::Sequences` и виртуальными методами `Sequence<T>`.
+
+## Подключение как библиотеки
+
+Добавьте в `CMakeLists.txt` после `project(... LANGUAGES CXX)` следующий код. Для воспроизводимой сборки замените `main` полным хешем нужного коммита.
+
+```cmake
+include(FetchContent)
+FetchContent_Declare(padt_lab4
+    GIT_REPOSITORY https://github.com/monxchrxme/PADT-Lab4-LazySequences.git
+    GIT_TAG main
+)
+FetchContent_MakeAvailable(padt_lab4)
+
+add_executable(my_app main.cpp)
+target_link_libraries(my_app PRIVATE PADT::FSM)
 ```
+
+| Цель | Доступные модули | Пример заголовка |
+| --- | --- | --- |
+| `PADT::LazySequences` | Ленивые коллекции и Lab2 | `#include <LazySequence.hpp>` |
+| `PADT::Streams` | Потоки и ленивые коллекции | `#include <GeneratorInputStream.hpp>` |
+| `PADT::FSM` | Конечный автомат, потоки и ленивые коллекции | `#include <FsmGenerator.hpp>` |
+
+Выберите одну подходящую цель. CMake передаст пути к заголовкам и требование C++23. При подключении через `FetchContent` или `add_subdirectory` проект собирает только библиотеки, повторно использует уже объявленную цель `PADT::Sequences` и пропускает загрузку зависимостей интерфейса и тестов.

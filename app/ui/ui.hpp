@@ -3,7 +3,7 @@
 #include <SFML/Graphics.hpp>
 #include <string>
 #include "FsmRuleEngine.hpp"
-#include "mutable_array_sequence.hpp" 
+#include "sequences/mutable_array_sequence.hpp"
 
 // Наши состояния и события
 enum class State { START, SEEN_A, SUCCESS, FAIL };

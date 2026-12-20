@@ -1,6 +1,6 @@
 #pragma once
 #include "Generator.hpp"
-#include "mutable_array_sequence.hpp"
+#include "sequences/mutable_array_sequence.hpp"
 
 template <typename T>
 class CollectionGenerator : public Generator<T> {
